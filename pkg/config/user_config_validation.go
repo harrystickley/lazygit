@@ -72,6 +72,9 @@ func (config *UserConfig) Validate() error {
 	if err := validateSidePanels(config.Gui.SidePanels); err != nil {
 		return err
 	}
+	if config.Git.LockRetryMaxAttempts < 1 {
+		return errors.New("git.lockRetryMaxAttempts must be at least 1.")
+	}
 	return nil
 }
 

@@ -469,3 +469,30 @@ func TestUserConfigValidate_diffRenderers(t *testing.T) {
 		})
 	}
 }
+
+func TestUserConfigValidate_lockRetryMaxAttempts(t *testing.T) {
+	scenarios := []struct {
+		name        string
+		maxAttempts int
+		valid       bool
+	}{
+		{name: "minimum", maxAttempts: 1, valid: true},
+		{name: "default", maxAttempts: 7, valid: true},
+		{name: "zero", maxAttempts: 0, valid: false},
+		{name: "negative", maxAttempts: -1, valid: false},
+	}
+
+	for _, s := range scenarios {
+		t.Run(s.name, func(t *testing.T) {
+			config := GetDefaultConfig()
+			config.Git.LockRetryMaxAttempts = s.maxAttempts
+			err := config.Validate()
+
+			if s.valid {
+				assert.NoError(t, err)
+			} else {
+				assert.EqualError(t, err, "git.lockRetryMaxAttempts must be at least 1.")
+			}
+		})
+	}
+}

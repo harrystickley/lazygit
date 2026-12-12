@@ -330,6 +330,8 @@ type GitConfig struct {
 	SkipHookPrefixes []string `yaml:"skipHookPrefixes" jsonschema:"uniqueItems=true"`
 	// If true, periodically fetch from remote
 	AutoFetch bool `yaml:"autoFetch"`
+	// Maximum number of attempts for Git commands that fail due to a lock, including the initial attempt.
+	LockRetryMaxAttempts int `yaml:"lockRetryMaxAttempts" jsonschema:"minimum=1"`
 	// If true, periodically refresh files and submodules
 	AutoRefresh bool `yaml:"autoRefresh"`
 	// If true, poll the repo periodically for external ref changes (commits, branch updates, checkouts made outside lazygit) and refresh when one is detected. Independent of autoRefresh, which only governs the files panel.
@@ -983,6 +985,7 @@ func GetDefaultConfigForPlatform(platform string) *UserConfig {
 			},
 			LocalBranchSortOrder:         "date",
 			RemoteBranchSortOrder:        "date",
+			LockRetryMaxAttempts:         7,
 			SkipHookPrefixes:             []string{"WIP"},
 			MainBranches:                 []string{"master", "main"},
 			AutoFetch:                    true,
