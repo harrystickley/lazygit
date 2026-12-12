@@ -109,7 +109,13 @@ func NewGitCommandAux(
 	repoPaths *git_commands.RepoPaths,
 	diffRendererConfigManager *config.DiffRendererConfigManager,
 ) *GitCommand {
-	cmd := NewGitCmdObjBuilder(cmn.Log, osCommand.Cmd, repoPaths.WorktreePath(), repoPaths.GitLocationEnvVars())
+	cmd := NewGitCmdObjBuilder(
+		cmn.Log,
+		osCommand.Cmd,
+		repoPaths.WorktreePath(),
+		repoPaths.GitLocationEnvVars(),
+		cmn.UserConfig().Git,
+	)
 
 	// here we're doing a bunch of dependency injection for each of our commands structs.
 	// This is admittedly messy, but allows us to test each command struct in isolation,

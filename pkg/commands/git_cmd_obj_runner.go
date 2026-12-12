@@ -13,14 +13,14 @@ import (
 const (
 	// defaultInitialRetryDelay is how long we wait before the first retry of a
 	// command that failed with a transient lock error. We double it before each
-	// subsequent retry (see retryOnLockError), so across maxRetries attempts we
-	// wait for a bit over a second in total. That's long enough to outlast the
-	// brief window during which another git process holds a lock we need —
-	// typically our own foreground `git status` refresh, which takes index.lock
-	// to persist its refreshed stat-cache.
+	// subsequent retry (see retryOnLockError), so with the default seven
+	// attempts we wait for a bit over a second in total. That's long enough to
+	// outlast the brief window during which another git process holds a lock we
+	// need — typically our own foreground `git status` refresh, which takes
+	// index.lock to persist its refreshed stat-cache.
 	defaultInitialRetryDelay = 20 * time.Millisecond
 	maxRetryDelay            = 2 * time.Second
-	maxRetries               = 7
+	defaultMaxAttempts       = 7
 )
 
 type gitCmdObjRunner struct {
@@ -30,6 +30,7 @@ type gitCmdObjRunner struct {
 	// field rather than the constant directly so tests can set it to zero and
 	// not actually sleep.
 	initialRetryDelay time.Duration
+	maxAttempts       int
 }
 
 // isRetryableError returns true if a failed command hit a transient
@@ -81,7 +82,7 @@ func (self *gitCmdObjRunner) retryOnLockError(cmdObj *oscommands.CmdObj, run fun
 	delay := self.initialRetryDelay
 	var output string
 	var err error
-	for attempt := range maxRetries {
+	for attempt := range self.maxAttempts {
 		output, err = run(cmdObj)
 
 		if err == nil || !isRetryableError(output, err) {
@@ -96,7 +97,7 @@ func (self *gitCmdObjRunner) retryOnLockError(cmdObj *oscommands.CmdObj, run fun
 			}
 		}
 
-		if attempt < maxRetries-1 {
+		if attempt < self.maxAttempts-1 {
 			self.log.Warnf("lock error prevented command from completing; running %q in %s", cmdObj.ToString(), delay)
 			time.Sleep(delay)
 			delay = min(delay*2, maxRetryDelay)

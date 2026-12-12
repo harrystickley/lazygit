@@ -470,6 +470,10 @@ git:
   # If true, periodically fetch from remote
   autoFetch: true
 
+  # Maximum number of attempts for Git commands that fail due to a lock, including
+  # the initial attempt.
+  lockRetryMaxAttempts: 7
+
   # If true, periodically refresh files and submodules
   autoRefresh: true
 

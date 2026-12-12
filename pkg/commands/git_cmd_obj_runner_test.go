@@ -55,6 +55,7 @@ func newTestRunner(inner *scriptedRunner) *gitCmdObjRunner {
 		innerRunner: inner,
 		// don't actually sleep between retries
 		initialRetryDelay: 0,
+		maxAttempts:       defaultMaxAttempts,
 	}
 }
 
@@ -117,17 +118,19 @@ func TestRunWithOutputRetriesWhenLockErrorIsOnlyInError(t *testing.T) {
 	assert.Equal(t, 2, inner.calls)
 }
 
-func TestRunWithOutputGivesUpAfterMaxRetries(t *testing.T) {
-	results := make([]runnerResult, maxRetries)
+func TestRunWithOutputGivesUpAfterConfiguredAttemptLimit(t *testing.T) {
+	results := make([]runnerResult, 3)
 	for i := range results {
 		results[i] = runnerResult{err: errors.New("fatal: Unable to create '/repo/.git/index.lock': File exists.")}
 	}
 	inner := &scriptedRunner{results: results}
+	runner := newTestRunner(inner)
+	runner.maxAttempts = 3
 
-	_, err := newTestRunner(inner).RunWithOutput(dummyCmdObj())
+	_, err := runner.RunWithOutput(dummyCmdObj())
 
 	assert.Error(t, err)
-	assert.Equal(t, maxRetries, inner.calls)
+	assert.Equal(t, 3, inner.calls)
 }
 
 func TestRunWithOutputRetriesLockErrorInLinkedWorktree(t *testing.T) {
@@ -180,7 +183,7 @@ func TestRunWithOutputGivesUpWhenTheLockErrorRecoveryReturnsNil(t *testing.T) {
 }
 
 func TestRunWithOutputCallsTheLockErrorRecoveryAfterTheLastAttempt(t *testing.T) {
-	results := make([]runnerResult, maxRetries)
+	results := make([]runnerResult, defaultMaxAttempts)
 	for i := range results {
 		results[i] = runnerResult{err: errLock}
 	}
@@ -195,8 +198,26 @@ func TestRunWithOutputCallsTheLockErrorRecoveryAfterTheLastAttempt(t *testing.T)
 	_, err := newTestRunner(inner).RunWithOutput(cmdObj)
 
 	assert.Error(t, err)
-	assert.Equal(t, maxRetries, inner.calls)
-	assert.Equal(t, maxRetries, recoveryCalls)
+	assert.Equal(t, defaultMaxAttempts, inner.calls)
+	assert.Equal(t, defaultMaxAttempts, recoveryCalls)
+}
+
+func TestRunWithOutputDoesNotRetryWithOneConfiguredAttempt(t *testing.T) {
+	inner := &scriptedRunner{results: []runnerResult{{err: errLock}, {output: "done"}}}
+	runner := newTestRunner(inner)
+	runner.maxAttempts = 1
+	recoveryCalls := 0
+	cmdObj := dummyCmdObj()
+	cmdObj.RecoverFromLockErrorWith(func() *oscommands.CmdObj {
+		recoveryCalls++
+		return cmdObj
+	})
+
+	_, err := runner.RunWithOutput(cmdObj)
+
+	assert.Equal(t, errLock, err)
+	assert.Equal(t, 1, inner.calls)
+	assert.Equal(t, 1, recoveryCalls)
 }
 
 func TestRunWithOutputDoesNotCallTheLockErrorRecoveryForOtherErrors(t *testing.T) {

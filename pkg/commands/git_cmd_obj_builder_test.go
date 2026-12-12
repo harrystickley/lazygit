@@ -5,6 +5,7 @@ import (
 
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
+	"github.com/jesseduffield/lazygit/pkg/config"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/stretchr/testify/assert"
 )
@@ -19,6 +20,7 @@ func TestGitCmdObjBuilderDisablesOptionalLocksByDefault(t *testing.T) {
 		oscommands.NewDummyCmdObjBuilder(oscommands.NewFakeRunner(t)),
 		"/path/to/repo",
 		nil,
+		config.GitConfig{LockRetryMaxAttempts: defaultMaxAttempts},
 	)
 
 	assert.Contains(t, builder.New([]string{"git", "status"}).GetEnvVars(), git_commands.OptionalLocksEnvVar+"=0")
@@ -36,6 +38,7 @@ func TestGitCmdObjBuilderPinsCommandsToRepoDir(t *testing.T) {
 		oscommands.NewDummyCmdObjBuilder(oscommands.NewFakeRunner(t)),
 		"/path/to/repo",
 		nil,
+		config.GitConfig{LockRetryMaxAttempts: defaultMaxAttempts},
 	)
 
 	assert.Equal(t, "/path/to/repo", builder.New([]string{"git", "status"}).GetCmd().Dir)
@@ -52,6 +55,7 @@ func TestGitCmdObjBuilderPinsCommandsToGitLocation(t *testing.T) {
 		oscommands.NewDummyCmdObjBuilder(oscommands.NewFakeRunner(t)),
 		"/path/to/worktree",
 		[]string{"GIT_DIR=/path/to/repo/.git", "GIT_WORK_TREE=/path/to/worktree"},
+		config.GitConfig{LockRetryMaxAttempts: defaultMaxAttempts},
 	)
 
 	assert.Subset(t, builder.New([]string{"git", "status"}).GetEnvVars(),
