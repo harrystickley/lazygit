@@ -19,6 +19,7 @@ const (
 	// typically our own foreground `git status` refresh, which takes index.lock
 	// to persist its refreshed stat-cache.
 	defaultInitialRetryDelay = 20 * time.Millisecond
+	maxRetryDelay            = 2 * time.Second
 	maxRetries               = 7
 )
 
@@ -98,7 +99,7 @@ func (self *gitCmdObjRunner) retryOnLockError(cmdObj *oscommands.CmdObj, run fun
 		if attempt < maxRetries-1 {
 			self.log.Warnf("lock error prevented command from completing; running %q in %s", cmdObj.ToString(), delay)
 			time.Sleep(delay)
-			delay *= 2
+			delay = min(delay*2, maxRetryDelay)
 		}
 	}
 
